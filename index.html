@@ -176,11 +176,6 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
           · 석차 백분율 = 학년 석차 ÷ 응시자 수 × 100 (설정한 자릿수에서 반올림).<br>
           · 입력한 점수 중 하나라도 비어 있으면 미응시로 두고 석차 인원에서 제외합니다.</p>
         </fieldset>
-        <fieldset id="mc-set">
-          <legend>최성보 대상자 판정</legend>
-          <div class="row"><label for="mc-cut">원점수 (미만)</label><input type="number" id="mc-cut" value="40" step="any" inputmode="decimal"></div>
-          <p class="tiny">반올림한 원점수가 이 값 미만인 학생을 '최성보 대상자' 탭에 모읍니다. 출결 조건은 반영하지 않으니, 출석률은 나이스에서 따로 확인하세요.</p>
-        </fieldset>
       </div>
     </details>
   </section>
@@ -192,7 +187,6 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
       <div class="tabs" role="tablist" aria-label="결과 보기">
         <button role="tab" id="tab-table" aria-selected="true" aria-controls="pane-table">결과표</button>
         <button role="tab" id="tab-cuts" aria-selected="false" aria-controls="pane-cuts">성취도 분포</button>
-        <button role="tab" id="tab-mc" aria-selected="false" aria-controls="pane-mc">최성보 대상자</button>
       </div>
       <div class="tools">
         <input type="search" id="q" placeholder="학번 찾기" aria-label="학번 찾기">
@@ -207,10 +201,6 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
     <div id="pane-cuts" role="tabpanel" aria-labelledby="tab-cuts" hidden>
       <div class="cuts" id="cuts"></div>
       <p class="hint">반올림한 원점수 기준입니다. 평균은 응시자의 반올림한 원점수 평균(소수 첫째 자리)입니다.</p>
-    </div>
-    <div id="pane-mc" role="tabpanel" aria-labelledby="tab-mc" hidden>
-      <p class="hint" id="mc-desc"></p>
-      <div class="scroll"><table id="mc-tbl"><thead></thead><tbody></tbody></table></div>
     </div>
   </section>
 
@@ -247,8 +237,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   'use strict';
   var SLOTS = [];
   var MAXSUB = 10;
-  function defSet() { return { r: { e1: '30', e2: '30', e3: '0', p1: '20', p2: '20', p3: '0', p4: '0' }, c: { A: '90', B: '80', C: '70', D: '60' }, mc: '40', mode: '5', tie: 'exact', dig: '2' }; }
-  function newSub() { return { files: {}, msg: [], nExam: 2, nPerf: 2, set: defSet(), result: null, subject: '', mcResult: null }; }
+  function defSet() { return { r: { e1: '30', e2: '30', e3: '0', p1: '20', p2: '20', p3: '0', p4: '0' }, c: { A: '90', B: '80', C: '70', D: '60' }, mode: '5', tie: 'exact', dig: '2' }; }
+  function newSub() { return { files: {}, msg: [], nExam: 2, nPerf: 2, set: defSet(), result: null, subject: '' }; }
   var subjects = [newSub()], state = subjects[0];
   function refreshCounts() {
     var nE = state.nExam, nP = state.nPerf, i;
@@ -364,7 +354,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     return { rows: rows, comp: comp.length, total: rows.length, allLoaded: allLoaded, dist: dist, mode: mode };
   }
 
-    window.__gradeApp = { mcTargets: mcTargets, parseSheet: parseSheet, compute: compute, setPerf: setPerf, setExam: setExam };
+    window.__gradeApp = { parseSheet: parseSheet, compute: compute, setPerf: setPerf, setExam: setExam };
   Object.defineProperty(window.__gradeApp, 'state', { get: function () { return state; } });
   Object.defineProperty(window.__gradeApp, 'subjects', { get: function () { return subjects; } });
 
@@ -379,12 +369,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var r = {}, c = {};
     RIDS.forEach(function (k) { r[k] = $('#r-' + k).value; });
     ['A', 'B', 'C', 'D'].forEach(function (k) { c[k] = $('#c-' + k).value; });
-    state.set = { r: r, c: c, mc: $('#mc-cut').value, mode: $('#ach-mode').value, tie: $('#tie-mode').value, dig: $('#dig').value };
+    state.set = { r: r, c: c, mode: $('#ach-mode').value, tie: $('#tie-mode').value, dig: $('#dig').value };
   }
   function loadSettings() {
     RIDS.forEach(function (k) { $('#r-' + k).value = state.set.r[k]; });
     ['A', 'B', 'C', 'D'].forEach(function (k) { $('#c-' + k).value = state.set.c[k]; });
-    $('#mc-cut').value = state.set.mc;
     $('#ach-mode').value = state.set.mode; $('#tie-mode').value = state.set.tie; $('#dig').value = state.set.dig;
     applyMode();
   }
@@ -399,7 +388,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     ['e1', 'e2', 'e3'].slice(0, sub.nExam).concat(['p1', 'p2', 'p3', 'p4'].slice(0, sub.nPerf)).forEach(function (k) { ratios[k] = num(sub.set.r[k], 0); });
     ['A', 'B', 'C', 'D'].forEach(function (k) { cuts[k] = num(sub.set.c[k], 0); });
     var dg = Math.max(0, Math.min(3, Math.round(num(sub.set.dig, 2))));
-    return { ratios: ratios, cuts: cuts, mc: { cut: num(sub.set.mc, 40) }, mode: sub.set.mode || '5', tie: sub.set.tie || 'exact', dig: dg };
+    return { ratios: ratios, cuts: cuts, mode: sub.set.mode || '5', tie: sub.set.tie || 'exact', dig: dg };
   }
   function readSettings() { saveSettings(); return settingsOf(state); }
   function subjectOfSub(sub) {
@@ -429,18 +418,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function useSub(sub) { state = sub; loadSettings(); refreshCounts(); }
   function switchTo(i) { saveSettings(); useSub(subjects[i]); recompute(); }
   function addSub() { if (subjects.length >= MAXSUB) return; saveSettings(); subjects.push(newSub()); useSub(subjects[subjects.length - 1]); recompute(); }
-
-  /* ---------- 최성보 대상자 ---------- */
-  /* 원점수(반올림한 정수)가 cut 미만인 학생 */
-  function mcTargets(res, mc) {
-    var list = [], tested = 0;
-    res.rows.forEach(function (r) {
-      if (!r.complete) return; tested++;
-      if (r.score < mc.cut) list.push({ r: r });
-    });
-    list.sort(function (x, y) { return x.r.id - y.r.id; });
-    return { list: list, tested: tested };
-  }
 
   function renderSlots() {
     setHtml($('#slots'), SLOTS.map(function (s) {
@@ -505,24 +482,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var subj = ''; SLOTS.forEach(function (s) { var f = state.files[s.id]; if (!subj && f && f.parsed && f.parsed.subject) subj = f.parsed.subject; });
     state.subject = subj;
     $('#tbl').querySelector('thead').innerHTML = '<tr>' + colHeads(false).map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr>';
-    drawRows(); renderMc(st0());
+    drawRows();
     $('#cuts').innerHTML = res.allLoaded && res.dist.n ? '<div><h3>원점수 성취도 분포 (응시 ' + res.dist.n + '명, 평균 ' + fmt(res.dist.mean) + ')</h3><div class="scroll"><table><thead><tr><th>성취도</th><th>인원</th><th>비율(%)</th></tr></thead><tbody>' +
       res.dist.levels.map(function (l) { return '<tr><td>' + l + '</td><td>' + res.dist.counts[l] + '</td><td>' + fmt(Math.round(res.dist.counts[l] / res.dist.n * 1000) / 10) + '</td></tr>'; }).join('') +
       '</tbody></table></div></div>' : '<p class="hint">점수 파일을 모두 올리면 성취도 분포를 보여드려요.</p>';
-  }
-
-  function st0() { return readSettings().mc; }
-  function renderMc(mc) {
-    var res = state.result, a = mcTargets(res, mc);
-    state.mcResult = { mc: mc, a: a };
-    $('#tab-mc').textContent = '최성보 대상자 (' + a.list.length + '명)';
-    $('#mc-desc').textContent = res.allLoaded ? '원점수 ' + fmt(mc.cut) + '점 미만 학생입니다 (응시 ' + a.tested + '명 중 ' + a.list.length + '명). 미응시는 제외했고, 출결 조건은 반영하지 않았습니다.'
-      : '점수 파일을 모두 올리면 대상자를 가려냅니다.';
-    var heads = colHeads(false);
-    $('#mc-tbl').querySelector('thead').innerHTML = '<tr>' + heads.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr>';
-    $('#mc-tbl').querySelector('tbody').innerHTML = a.list.length ? a.list.map(function (t) {
-      return '<tr>' + rowCells(t.r).map(function (v, i) { return '<td>' + (v === null || v === '' ? '–' : (i >= 2 && i < 2 + state.nExam + state.nPerf ? fmt(v) : esc(v))) + '</td>'; }).join('') + '</tr>';
-    }).join('') : '<tr><td colspan="' + heads.length + '" class="miss">' + (res.allLoaded ? '해당하는 학생이 없습니다.' : '–') + '</td></tr>';
   }
 
   function rowCells(r) {
@@ -649,12 +612,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   /* ---------- 탭, 복사, 저장 ---------- */
   function selectTab(which) {
-    ['table', 'cuts', 'mc'].forEach(function (k) { var on = k === which; $('#tab-' + k).setAttribute('aria-selected', on); $('#pane-' + k).hidden = !on; });
+    ['table', 'cuts'].forEach(function (k) { var on = k === which; $('#tab-' + k).setAttribute('aria-selected', on); $('#pane-' + k).hidden = !on; });
     $('#q').hidden = which !== 'table'; $('#copy').hidden = which !== 'table';
   }
   $('#tab-table').addEventListener('click', function () { selectTab('table'); });
   $('#tab-cuts').addEventListener('click', function () { selectTab('cuts'); });
-  $('#tab-mc').addEventListener('click', function () { selectTab('mc'); });
 
   function tableAoa() {
     var head = colHeads(true);
@@ -678,7 +640,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     Object.keys(st.ratios).forEach(function (k) { rows.push([(SLOTNAME[k] || '수행평가' + k[1]) + ' 반영비율(%)', st.ratios[k]]); });
     rows.push(['성취도 방식', st.mode === '3' ? '3단계(A~C)' : '5단계(A~E)'], ['성취도 A 이상', st.cuts.A], ['성취도 B 이상', st.cuts.B]);
     if (st.mode !== '3') rows.push(['성취도 C 이상', st.cuts.C], ['성취도 D 이상', st.cuts.D]);
-    return rows.concat([['동점 판정', st.tie === 'int' ? '반올림한 원점수' : '소수점 아래까지'], ['석차 백분율 소수 자릿수', st.dig], ['최성보 원점수 미만', st.mc.cut]]);
+    return rows.concat([['동점 판정', st.tie === 'int' ? '반올림한 원점수' : '소수점 아래까지'], ['석차 백분율 소수 자릿수', st.dig]]);
   }
   function buildWb(subs, multi) {
     var wb = XLSX.utils.book_new(), setRows = [['항목', '값']], L = labels(), n = 0;
@@ -692,9 +654,6 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
         XLSX.utils.book_append_sheet(wb, ws1, pre + '점수');
         var ws2 = XLSX.utils.aoa_to_sheet(cutsAoa()); ws2['!cols'] = [12, 10, 10, 10, 10].map(function (w) { return { wch: w }; });
         XLSX.utils.book_append_sheet(wb, ws2, pre + '성취도분포');
-        var a = mcTargets(sub.result, st.mc);
-        var mrows = [colHeads(true)].concat(a.list.map(function (t) { return rowCells(t.r).map(function (v) { return v === null ? '' : v; }); }));
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(mrows), pre + (multi ? '최성보' : '최성보대상자'));
       });
       if (multi) setRows.push([], ['[' + L[idx] + ']', '']);
       settingRows(st).forEach(function (r) { setRows.push(r); });
